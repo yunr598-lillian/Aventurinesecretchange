@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>秘密交换计划</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+        :root {
+          --bg-gradient: linear-gradient(145deg, #1A1A1A 0%, #101010 100%);
+          --text-primary: #D1C0A8;
+          --text-secondary: #9E8A67;
+          --accent-gold: #E0C58E;
+          --border-color: #4A3B31;
+          --card-bg: rgba(0,0,0,0.2);
+          --card-border: #2e2e2e;
+          --highlight-blue: #70e1ff;
+          --danger-red: #ff6b6b;
+          --success-green: #73e5a5;
+        }
+
+        body {
+          font-family: 'Noto Sans SC', sans-serif;
+          background-color: #101010;
+          color: var(--text-primary);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 100vh;
+          margin: 0;
+          overflow: hidden;
+        }
+
+        #game-container {
+          width: 95%;
+          max-width: 800px;
+          height: 550px;
+          background: var(--bg-gradient);
+          border: 1px solid var(--border-color);
+          border-radius: 16px;
+          padding: 25px;
+          box-sizing: border-box;
+          box-shadow: 0 10px 40px rgba(224, 197, 142, 0.3), 0 0 25px rgba(224, 197, 142, 0.2);
+          display: flex;
+          flex-direction: column;
+          animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulseGlow {
+          0% { box-shadow: 0 0 5px var(--accent-gold); }
+          50% { box-shadow: 0 0 15px var(--accent-gold); }
+          100% { box-shadow: 0 0 5px var(--accent-gold); }
+        }
+
+        .header {
+          text-align: center;
+          border-bottom: 1px solid var(--border-color);
+          padding-bottom: 15px;
+          margin-bottom: 15px;
+        }
+
+        .header h1 {
+          color: var(--accent-gold);
+          margin: 0;
+          font-size: 24px;
+          font-weight: 700;
+          letter-spacing: 1px;
+        }
+        
+        .header p {
+          color: var(--text-secondary);
+          font-size: 14px;
+          margin: 5px 0 0;
+        }
+
+        #main-content {
+          flex-grow: 1;
+          overflow-y: auto;
+          padding-right: 10px;
+          display: flex;
+          flex-direction: column;
+        }
+
+        #main-content::-webkit-scrollbar {
+          width: 4px;
+        }
+        #main-content::-webkit-scrollbar-track {
+          background: #222;
+        }
+        #main-content::-webkit-scrollbar-thumb {
+          background: var(--accent-gold);
+          border-radius: 4px;
+        }
+
+        #start-screen { text-align: center; margin: auto; }
+        
+        .message-bubble {
+          background: var(--card-bg);
+          border: 1px solid var(--card-border);
+          border-radius: 12px;
+          padding: 15px;
+          margin-bottom: 15px;
+          opacity: 0;
+          animation: slideIn 0.5s forwards;
+        }
+        
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateX(-20px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+
+        .speaker-name {
+          color: var(--accent-gold);
+          font-weight: bold;
+          font-size: 14px;
+          margin-bottom: 10px;
+          display: block;
+        }
+
+        .message-text {
+          font-size: 15px;
+          line-height: 1.7;
+        }
+
+        #level-selection-view, #secret-options-view {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 15px;
+          justify-content: center;
+        }
+
+        .level-card, .secret-option-btn {
+          background: var(--card-bg);
+          border: 1px solid var(--card-border);
+          border-radius: 8px;
+          padding: 20px;
+          text-align: center;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          flex-basis: calc(33.333% - 10px);
+          box-sizing: border-box;
+        }
+
+        .level-card:hover, .secret-option-btn:hover {
+          border-color: var(--accent-gold);
+          transform: translateY(-5px);
+          box-shadow: 0 5px 15px rgba(224, 197, 142, 0.1);
+        }
+
+        .level-card.locked {
+          cursor: not-allowed;
+          opacity: 0.5;
+          background: repeating-linear-gradient(45deg, rgba(0,0,0,0.2), rgba(0,0,0,0.2) 10px, rgba(0,0,0,0.3) 10px, rgba(0,0,0,0.3) 20px);
+        }
+        
+        .level-card.locked:hover {
+          transform: none;
+          border-color: var(--card-border);
+        }
+
+        .level-title {
+          font-size: 18px;
+          font-weight: bold;
+          color: var(--text-primary);
+          margin-bottom: 5px;
+        }
+        
+        .level-subtitle {
+          font-size: 12px;
+          color: var(--text-secondary);
+        }
+        
+        .level-icon {
+          font-size: 24px;
+          margin-bottom: 10px;
+        }
+        
+        .secret-option-btn { flex-basis: calc(50% - 10px); padding: 15px; font-size: 14px; color: var(--text-primary); }
+
+        #trust-system {
+          margin-top: auto;
+          padding-top: 15px;
+          border-top: 1px solid var(--border-color);
+        }
+
+        .trust-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+        
+        .trust-header span:first-child { color: var(--text-secondary); font-size: 14px; }
+        .trust-header span:last-child { color: var(--accent-gold); font-size: 16px; font-weight: bold; }
+
+        .progress-bar-container {
+          height: 10px;
+          background-color: #333;
+          border-radius: 5px;
+          overflow: hidden;
+        }
+        
+        #trust-progress-bar {
+          height: 100%;
+          background: linear-gradient(90deg, #9E8A67 0%, #E0C58E 100%);
+          width: 0%;
+          border-radius: 5px;
+          transition: width 1s ease-out;
+        }
+        
+        .game-button {
+          background: linear-gradient(145deg, #E0C58E, #b89f74);
+          color: #1A1A1A;
+          border: none;
+          border-radius: 8px;
+          padding: 12px 25px;
+          font-size: 16px;
+          font-weight: bold;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .game-button:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 15px rgba(224, 197, 142, 0.2);
+        }
+
+        #safeword-btn {
+          background: var(--danger-red);
+          color: white;
+          padding: 10px 20px;
+          margin-left: 15px;
+        }
+        #safeword-btn:hover { box-shadow: 0 6px 15px rgba(255, 107, 107, 0.2); }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="header">
+          <h1>秘密交换计划</h1>
+          <p>一场关于信任与筹码的赌局</p>
+        </div>
+
+        <div id="main-content">
+          <!-- Start Screen -->
+          <div id="start-screen">
+          <div class="message-bubble" style="opacity:1;">
+          <span class="speaker-name">砂金</span>
+          <p class="message-text">好了，我的小制作人，暂且放下那些无聊的纷争吧。既然我们已经是“命运共同体”，不如来玩一个更有趣的游戏。一个...能让我们更了解彼此真实价值的游戏。</p>
+          <p class="message-text">规则很简单：你与我，交换秘密。每场成功的交易都会增加我们之间的“信任”，解锁更深层次的筹码。你分享一个秘密，我便回敬一个等价的情报。这很公平，不是吗？</p>
+          <p class="message-text">当然，这是一场豪赌。你随时可以喊停，用“安全词”结束这一轮的下注。但是记住，所有下桌的赌徒，都将失去看到最终底牌的机会。</p>
+          <p class="message-text">那么，准备好了吗？让我们看看，你的勇气和我的坦诚，谁会先耗尽。</p>
+          </div>
+          <button id="start-btn" class="game-button" style="margin-top:20px; animation: pulseGlow 2s infinite;">开始交换</button>
+          </div>
+          
+          <!-- Views to be populated by JS -->
+          <div id="game-view" class="hidden">
+          <div id="message-area"></div>
+          <div id="level-selection-view"></div>
+          <div id="secret-options-view"></div>
+          </div>
+        </div>
+
+        <div id="trust-system" class="hidden">
+          <div class="trust-header">
+          <span>信任值</span>
+          <span id="trust-value">0 / 300</span>
+          </div>
+          <div class="progress-bar-container">
+          <div id="trust-progress-bar"></div>
+          </div>
+          <div style="text-align: center; margin-top: 15px;">
+          <button id="safeword-btn" class="game-button">安全词</button>
+          </div>
+        </div>
+
+    </div>
+
+    <script>
+        const trustSystem = {
+          value: 0,
+          max: 300,
+          unlocks: {
+          level2: 50,
+          level3: 120,
+          level4: 200,
+          level5: 300,
+          },
+          gains: {
+          level1: 15,
+          level2: 20,
+          level3: 30,
+          level4: 40,
+          level5: 50,
+          },
+          add(points) {
+          this.value = Math.min(this.value + points, this.max);
+          this.updateUI();
+          this.checkUnlocks();
+          },
+          updateUI() {
+          document.getElementById('trust-value').textContent = `${this.value} / ${this.max}`;
+          const percentage = (this.value / this.max) * 100;
+          document.getElementById('trust-progress-bar').style.width = `${percentage}%`;
+          },
+          checkUnlocks() {
+          if(this.value >= this.unlocks.level5 && !document.querySelector('.level-card[data-level="5"]').classList.contains('unlocked')) {
+          this.unlockLevel(5);
+          displayMessage('砂金', '看来，我们已经走到了赌局的最后一轮。我开始有点期待了，你最深处的秘密，会是什么样的光景？');
+          } else if (this.value >= this.unlocks.level4 && !document.querySelector('.level-card[data-level="4"]').classList.contains('unlocked')) {
+          this.unlockLevel(4);
+          displayMessage('砂金', '唔，游戏开始变得有趣起来了。有些伤疤，藏得再深，也总有被揭开的一天，不是吗？');
+          } else if (this.value >= this.unlocks.level3 && !document.querySelector('.level-card[data-level="3"]').classList.contains('unlocked')) {
+          this.unlockLevel(3);
+          displayMessage('砂金', '很好。看来你并不只是一个天真的小姑娘。来吧，让我看看你故事的核心章节。');
+          } else if (this.value >= this.unlocks.level2 && !document.querySelector('.level-card[data-level="2"]').classList.contains('unlocked')) {
+          this.unlockLevel(2);
+          displayMessage('砂金', '不错的开局。热身结束，是时候上点真正的开胃菜了。');
+          }
+          },
+          unlockLevel(level) {
+          const card = document.querySelector(`.level-card[data-level="${level}"]`);
+          if(card) {
+          card.classList.remove('locked');
+          card.classList.add('unlocked');
+          card.querySelector('.level-subtitle').textContent = "已解锁";
+          }
+          }
+        };
+
+        const secrets = {
+          player: {
+          level1: ["我 secretly 喜欢一种很幼稚的零食", "我有个奇怪的睡前习惯", "我最喜欢的动画角色其实是个反派", "我曾在公共场合叫错别人的名字"],
+          level2: ["我小时候因为一件蠢事被全班嘲笑过", "我其实很怕黑，但从不承认", "我曾把一个很重要的东西弄丢了，至今没敢说", "我最尴尬的一次约会经历"],
+          level3: ["我和家人的关系其实很复杂", "我曾对一个不可能的人动过心", "我人生中第一次感到心碎的瞬间", "我的家庭有一个不为人知的传统"],
+          level4: ["我至今无法原谅自己的一个错误", "我内心深处最害怕失去的东西", "一段彻底改变了我，但从未提及的创伤经历", "我有一个从未实现的，但一直耿耿于怀的梦想"],
+          level5: ["我做过的最违背自己原则的一件事", "一个关于我身份或出身的核心秘密", "我真正渴望的未来，与所有人期待的都不同", "如果可以，我最想改变的过去"]
+          },
+          ai: {
+          level1: {
+          secret: "我非常热衷于收集各个星球限定版的苏乐达瓶盖，特别是那些印有冷门卡通角色的。呵，算是一种廉价的投资吧。",
+          reactions: [
+          "哦？幼稚的零食？真可爱。不像我，只对有升值空间的东西感兴趣。不过，下次你可以偷偷带给我尝尝，我帮你评估一下市场价值。",
+          "习惯么……每个人都有自己的小仪式感。这没什么，只要不影响第二天的“工作效率”。",
+          "反派？有眼光。赢家通吃，败者食尘，世界的真理往往掌握在少数“恶人”手中。我们眼光一致。",
+          "哈，这种小失误谁都会有。关键在于如何不动声色地把场面圆回来。下次需要的话，我可以教你几招。"
+          ]
+          },
+          level2: {
+          secret: "我刚进公司时，曾在一次高层会议上错把一杯昂贵的'星体之泪'当成普通苏乐达一口气喝完，然后打了一个惊天动地的嗝。整个会议室安静了足足十秒。钻石当时看我的眼神，啧，真是终生难忘。",
+          reactions: [
+          "被嘲笑？朋友，这正是你成长的勋章。所有杀不死你的，都会让你更懂得如何利用他人的轻视。",
+          "怕黑？有意思。黑暗里虽然看不清，但也方便做很多事。看来你需要一个...嗯...能发光的抱枕？",
+          "把重要的东西弄丢了啊……我懂。有时候，找不回来的东西，就只能用更昂贵的东西去填补那个空缺。",
+          "尴尬的约会？听起来很有趣。下次你的游戏里可以加一段这样的剧情，我来当男主角，保证帮你扳回一城。"
+          ]
+          },
+          level3: {
+          secret: "我姐姐...她曾教我，每一场雨既是好运，也是宽恕。但在她死后很长一段时间里，我抬头看见下雨，心里想的只有一件事：我们究竟犯了多少错，才需要这么多的雨来宽恕。",
+          reactions: [
+          "家人...呵，一个沉重又无法割舍的筹码。你的故事，我姑且听着。",
+          "不可能的人？这世界上没有什么是不可能的，只在于你愿意付出多大的代价。不过，你的故事听起来...有点酸涩。",
+          "心碎的瞬间啊...就像一颗完美的宝石上出现了第一道裂痕。虽然价值受损，但也因此变得独一无二。",
+          "传统？埃维金人也有传统，比如在卡卡瓦节那天跳舞。不过现在，只剩下我一个人记得了。"
+          ]
+          },
+          level4: {
+          secret: "在奴隶地宫里，为了活下来，我杀死了三十四个人。我记得每一个人的脸，记得他们倒下时的眼神。我告诉自己那是必要的代价，但有时候午夜梦回，我分不清那究竟是通往胜利的阶梯，还是坠入地狱的开始。",
+          reactions: [
+          "无法原谅的错误...朋友，背负着十字架前行的人，脚步才会更加沉重，也更加坚定。欢迎来到成人的世界。",
+          "害怕失去...当你一无所有过，就不会再害怕失去任何东西。因为你知道，一切都可以重新赢回来。一切。",
+          "创伤...就像我脖子上的这个印记。它提醒我从哪里来，也提醒我绝不能再回到那里去。",
+          "未实现的梦想么...有时候，放弃也是一种赌博。赌一个...或许更好的未来。"
+          ]
+          },
+          level5: {
+          secret: "有无数个瞬间，我渴望着一场华丽的死亡。在赌局的最高潮，在一切归于虚无之前，被命运彻底终结。我试探过很多次，但那个该死的'好运'总能把我捞回来。我痛恨这份幸运，因为它让我连选择终点的权力都没有，只能作为'幸存者'，永远活下去。",
+          reactions: [
+          "违背原则...原则就是用来在关键时刻打破的，不是吗？只要最后的赢家是你，过程又有什么关系。",
+          "身份的秘密...每个人都戴着面具，我的小制作人。揭开它的时候，可要做好准备，看到的未必是你所期望的。",
+          "真正渴望的未来...呵，听起来，你和我一样，都是不被理解的那一个。没关系，从现在起，我来当你的第一个支持者。",
+          "想改变的过去...如果一切都能重来，赌局就失去了意义。正是因为无法回头，每一次下注才显得如此珍贵。"
+          ]
+          }
+          }
+        };
+        
+        const startBtn = document.getElementById('start-btn');
+        const safewordBtn = document.getElementById('safeword-btn');
+        const startScreen = document.getElementById('start-screen');
+        const gameView = document.getElementById('game-view');
+        const trustSystemUI = document.getElementById('trust-system');
+        const messageArea = document.getElementById('message-area');
+        const levelSelectionView = document.getElementById('level-selection-view');
+        const secretOptionsView = document.getElementById('secret-options-view');
+        
+        let currentLevel = 0;
+
+        function displayMessage(speaker, text) {
+          const bubble = document.createElement('div');
+          bubble.className = 'message-bubble';
+          bubble.innerHTML = `<span class="speaker-name">${speaker}</span><p class="message-text">${text}</p>`;
+          messageArea.appendChild(bubble);
+          messageArea.scrollTop = messageArea.scrollHeight;
+        }
+
+        function showLevelSelection() {
+          levelSelectionView.innerHTML = '';
+          secretOptionsView.classList.add('hidden');
+          
+          for (let i = 1; i <= 5; i++) {
+          const card = document.createElement('div');
+          card.className = 'level-card';
+          card.dataset.level = i;
+          
+          let icon = '';
+          switch(i) {
+          case 1: icon = '💬'; break;
+          case 2: icon = '🎭'; break;
+          case 3: icon = '❤️‍🩹'; break;
+          case 4: icon = '⛓️'; break;
+          case 5: icon = '💎'; break;
+          }
+
+          const isLocked = 
+          (i === 2 && trustSystem.value < trustSystem.unlocks.level2) ||
+          (i === 3 && trustSystem.value < trustSystem.unlocks.level3) ||
+          (i === 4 && trustSystem.value < trustSystem.unlocks.level4) ||
+          (i === 5 && trustSystem.value < trustSystem.unlocks.level5);
+
+          if (isLocked) {
+          card.classList.add('locked');
+          card.innerHTML = `<div class="level-icon">${icon}</div><div class="level-title">等级 ${i}</div><div class="level-subtitle">需要 ${eval(`trustSystem.unlocks.level${i}`)} 信任值</div>`;
+          } else {
+          card.classList.add('unlocked');
+          card.innerHTML = `<div class="level-icon">${icon}</div><div class="level-title">等级 ${i}</div><div class="level-subtitle">已解锁</div>`;
+          card.onclick = () => selectLevel(i);
+          }
+          levelSelectionView.appendChild(card);
+          }
+          levelSelectionView.classList.remove('hidden');
+        }
+        
+        function selectLevel(level) {
+          currentLevel = level;
+          levelSelectionView.classList.add('hidden');
+          showSecretOptions(level);
+        }
+
+        function showSecretOptions(level) {
+          secretOptionsView.innerHTML = '';
+          const options = secrets.player[`level${level}`];
+          options.forEach((option, index) => {
+          const btn = document.createElement('button');
+          btn.className = 'secret-option-btn';
+          btn.textContent = option;
+          btn.onclick = () => shareSecret(level, index);
+          secretOptionsView.appendChild(btn);
+          });
+          secretOptionsView.classList.remove('hidden');
+          displayMessage('砂金', `等级 ${level} 的赌桌已经备好。请选择你的筹码。`);
+        }
+
+        function shareSecret(level, secretIndex) {
+          secretOptionsView.classList.add('hidden');
+          
+          // Player shares
+          const playerSecretText = secrets.player[`level${level}`][secretIndex];
+          displayMessage('你', `"${playerSecretText}"`);
+
+          // AI reacts and shares
+          setTimeout(() => {
+          const aiLevelData = secrets.ai[`level${level}`];
+          const aiReaction = aiLevelData.reactions[secretIndex % aiLevelData.reactions.length];
+          const aiSecret = aiLevelData.secret;
+
+          displayMessage('砂金', aiReaction);
+          
+          setTimeout(() => {
+          displayMessage('砂金', `作为回报，这是我的等价筹码：${aiSecret}`);
+          
+          // Update trust and return to level selection
+          trustSystem.add(trustSystem.gains[`level${level}`]);
+          
+          setTimeout(() => {
+          if (trustSystem.value >= trustSystem.max) {
+          endGame();
+          } else {
+          showLevelSelection();
+          }
+          }, 2000);
+          }, 2000);
+          }, 1500);
+        }
+        
+        function endGame() {
+          levelSelectionView.innerHTML = '';
+          secretOptionsView.innerHTML = '';
+          displayMessage('砂金', 'All in. 看来这场赌局，我们都毫无保留。你赢得了我全部的信任，我的小制作人。这可是比任何基石都要贵重的筹码...从现在起，我的命运，也压在了你的赌桌上。别让我输，好吗？');
+          safewordBtn.style.display = 'none';
+        }
+
+        startBtn.addEventListener('click', () => {
+          startScreen.classList.add('hidden');
+          gameView.classList.remove('hidden');
+
+          setTimeout(() => {
+          trustSystemUI.classList.remove('hidden');
+          showLevelSelection();
+          }, 500);
+        });
+        
+        safewordBtn.addEventListener('click', () => {
+          secretOptionsView.classList.add('hidden');
+          displayMessage('砂金', '哦？看来这一轮的赌注让你感到压力了吗？也好，好的赌徒懂得适时离场。那么...我们换个赌桌，或者，你想直接结束今天的游戏？');
+          // Simply go back to level selection
+          setTimeout(() => {
+          showLevelSelection();
+          }, 1500);
+        });
+
+    </script>
+</body>
+</html>
